@@ -43,6 +43,11 @@ Even me, who know all that stuff from the inside out, I needed something simple,
 
 I give you as3shebang :).
 
+> **ATTENTION**  
+> from v0.9 to v1.0 things have changed a little  
+> now as3shebang works for Windows, Mac OS X and Linux  
+> see the install instructions in the [README](https://github.com/Corsaair/as3shebang/blob/master/README.md)
+
 As a Linux sysadmin now I can do that
 ````
 $ wget https://github.com/Corsaair/as3shebang/releases/download/v0.9-1/as3shebang_0.9-1_amd64.deb
@@ -58,18 +63,28 @@ and embedded within the Redtamarin shell: **redshell**
 
 It's only purpose is to be called by your shell environment by the way of the [shebang](http://en.wikipedia.org/wiki/Shebang_%28Unix%29) line.
 
-`#!/usr/bin/as3shebang --`
+`#!/usr/bin/as3shebang`
 
 ## It's a hack, here the details
 
 A series of small hacks that work well together :p
 
-1. a redtamarin executable need to use a special kind of arguments  
-`myprogram a b c` would configure the redshell executable itself,  
-to configure your program you need to use `--`, and so if you want to  
-pass `a, b, c` as arguments to `myprogram` you need to do `myprogram -- a b c`  
-that's why you need to write the shebang line like this `#!/usr/bin/as3shebang --`  
-and not like that `#!/usr/bin/as3shebang`.
+1. ~~a redtamarin executable need to use a special kind of arguments~~  
+~~`myprogram a b c` would configure the redshell executable itself,~~  
+~~to configure your program you need to use `--`, and so if you want to~~  
+~~pass `a, b, c` as arguments to `myprogram` you need to do `myprogram -- a b c`~~  
+~~that's why you need to write the shebang line like this `#!/usr/bin/as3shebang --`~~  
+~~and not like that `#!/usr/bin/as3shebang`.~~
+
+> **ATTENTION**  
+> from v0.9 to v1.0 things have changed a little  
+> you don't need to use **--** anymore
+
+1. While executing a program with `redshell` you need to use `--`  
+to pass arguments to your program, it is not needed anymore with  
+the new projectors (standalone executable) used by as3shebang 1.0.0  
+now you can directly call `myprogram a b c` and it will work, so  
+the shebang line now is just `#!/usr/bin/as3shebang`.
 
 2. ActionScript 3.0 source code do not support comments line starting with `#`  
 the classic shebang line `#!/something` will make the ActionScript compiler or interpreter  
@@ -91,7 +106,7 @@ with imported classes or packages not recognised by the environment.
 
 For example
 ````as3
-#!/usr/bin/as3shebang --
+#!/usr/bin/as3shebang
 
 import C.errno.*;
 
@@ -108,7 +123,7 @@ VerifyError: Error #1014: Class CError could not be found.
 
 a simple workaround is to use the any type `*` for the variable
 ````as3
-#!/usr/bin/as3shebang --
+#!/usr/bin/as3shebang
 
 import C.errno.*;
 
@@ -136,22 +151,22 @@ will output numerous compiler errors
 ````
 [Compiler] Error #1093: Syntax error.
    sample2, Ln 1, Col 1: 
-   #!/usr/bin/as3shebang --
+   #!/usr/bin/as3shebang
    ^
 
 [Compiler] Error #1093: Syntax error.
    sample2, Ln 1, Col 3: 
-   #!/usr/bin/as3shebang --
+   #!/usr/bin/as3shebang
    ..^
 
 [Compiler] Error #1084: Syntax error: expecting identifier before in.
    sample2, Ln 1, Col 9: 
-   #!/usr/bin/as3shebang --
+   #!/usr/bin/as3shebang
    ........^
 
 [Compiler] Error #1093: Syntax error.
    sample2, Ln 1, Col 11: 
-   #!/usr/bin/as3shebang --
+   #!/usr/bin/as3shebang
    ..........^
 
 4 errors found
@@ -172,7 +187,7 @@ if your shell script contain errors you will obtain a stacktrace
 
 Example
 ````as3
-#!/usr/bin/as3shebang -- 
+#!/usr/bin/as3shebang
 
 trace( "UNKNOWN = " + UNKNOWN );
 ````
@@ -187,7 +202,7 @@ ReferenceError: Error #1065: Variable UNKNOWN is not defined.
 
 Example to pass arguments
 ````as3
-#!/usr/bin/as3shebang -- 
+#!/usr/bin/as3shebang
 
 import shell.Program;
 
@@ -207,21 +222,34 @@ argv[2] = c
 **Attention**, there are some subtle differenced compared to executing a script with **redshell**.
 
 In Redtamarin, you can get arguments using `Program.argv` or `C.argv` and `C.argc`,
-and by default `argv[0]` contains the name of your executed script.
+and by default `C.argv[0]` contains the name of your executed script (eg. `Program.filename`).
 
-But with as3shebang, an AS3 shell script will read the first argument from `argv[0]`.
+> **ATTENTION**  
+> from v0.9 to v1.0 things have changed a little  
+> we do some magic to the arguments :)
 
-If you try to find the name of the executable with `Program.filename`
-you will obtain `"/usr/bin/as3shebang"` (the resolved path to the as3shebang executable).
+~~But with as3shebang, an AS3 shell script will read the first argument from `Program.argv[0]`.~~
 
-To obtain your AS3 shell script executable name
-you will need to use a magic variable named `scriptname`.
+While as3shebang is read, we read the first argument `Program.argv[0]` to find the shell script.
+
+~~If you try to find the name of the executable with `Program.filename`~~  
+~~you will obtain `"/usr/bin/as3shebang"` (the resolved path to the as3shebang executable).~~
+
+When as3shebang interpret your shell script, if you try to find the name of the executable  
+with `Program.filename` you will obtain the name of the shell script `"./test"` (for example).
+
+~~To obtain your AS3 shell script executable name~~  
+~~you will need to use a magic variable named `scriptname`.~~
+
+To obtain your AS3 shell script executable name  
+either use `Program.filename` or `C.argv[0]`.
 
 For example
 ````as3
-#!/usr/bin/as3shebang -- 
+#!/usr/bin/as3shebang
 
-trace( "scriptname = " + scriptname );
+import shell.*;
+trace( "scriptname = " + Program.filename );
 ````
 
 if you ran the command `$ ./test` you will then obtain
@@ -229,26 +257,35 @@ if you ran the command `$ ./test` you will then obtain
 scriptname = ./test
 ````
 
-Another magic variable is `as3shebang`
-which contains the version of the as3shebang executable
-````as3
-#!/usr/bin/as3shebang -- 
+~~Another magic variable is `as3shebang`~~  
+~~which contains the version of the as3shebang executable~~
+```as3
+#!/usr/bin/as3shebang
 
 trace( "as3shebang " + as3shebang );
-````
+```
+this does not work anymore with v1.0.0
 
-you will obtain for example
-````
-as3shebang 0.9
-````
+Instead, now you can detect if your program  
+is running as a shell script using `Program.type`
+```as3
+#!/usr/bin/as3shebang
+
+import shell.*;
+
+if( Program.type == ShellType.SCRIPT )
+{
+    trace( "I'm a shell script" );
+}
+```
 
 So, earlier I mentioned **you can pipe string and binary**, here how to do that.
 
 `$ touch sample1`  
 `$ chmod + sample1`  
 `$ nano sample1`  
-````as3
-#!/usr/bin/as3shebang -- 
+```as3
+#!/usr/bin/as3shebang
 
 import C.stdio.*;
 import flash.utils.ByteArray;
@@ -264,17 +301,16 @@ var flat:String = bytes.readUTFBytes( bytes.length );
 trace( "----" );
 trace( flat );
 trace( "----" );
-
-````
+```
 
 let's pipe into our program  
 `$ cat sample1 | ./sample1`
 
 will output the following
-````
+```
 read 314 bytes
 ----
-#!/usr/bin/as3shebang -- 
+#!/usr/bin/as3shebang
 
 import C.stdio.*;
 import flash.utils.ByteArray;
@@ -290,13 +326,26 @@ var flat:String = bytes.readUTFBytes( bytes.length );
 trace( "----" );
 trace( flat );
 trace( "----" );
-
-
 ----
-````
+```
 
 With **stdio** function you can read and write to/from **stdin**, **stdout**, **stderr** etc.
 using a `ByteArray` that will supports manipulating binaries and strings.
+
+> **ATTENTION**  
+> from v0.9 to v1.0 things have changed a little  
+> under Windows you will need to set the console  
+> mode to binary with `C.conio.set_binary_mode()`
+
+example
+```as3
+     // if under Windows we set our console to binary
+     if( Runtime.platform == "windows" )
+     {
+         set_binary_mode( STDIN_FILENO, true );
+     }
+```
+
 
 to pipe a binary as input  
 `$ cat image.png | ./yourprogram`  
@@ -305,6 +354,9 @@ just `fread()` the `stdin`.
 to pipe a binary as output  
 `$ ./yourprogram | xxd` (xxd for a nice hexdump)  
 just `fwrite()` to `stdout`.
+
+You will find a fullblown example in the Redtamarin API documentation
+under `C.conio.set_binary_mode()`.
 
 
 And last but not least, here how to run your AS3 shell scripts as **CGI scripts under Apache**.
@@ -345,7 +397,7 @@ now in your htdocs directory create your shell script
 `$ chmod +x index`  
 `$nano index`  
 ````as3
-#!/usr/bin/as3shebang --
+#!/usr/bin/as3shebang
 
 trace( "Content-Type: text/plain; charset=utf-8" );
 trace( "" );
